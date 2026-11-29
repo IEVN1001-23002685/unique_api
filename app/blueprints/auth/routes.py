@@ -42,13 +42,17 @@ def csrf_para_frontend():
     nombre_refresco = current_app.config.get("JWT_REFRESH_COOKIE_NAME", "refresh_token")
     con_refresco = bool(request.cookies.get(nombre_refresco))
     if not current_app.config.get("JWT_COOKIE_CSRF_PROTECT", True):
-        return jsonify({"csrf": None, "con_refresco": con_refresco})
-    return jsonify(
+        respuesta = jsonify({"csrf": None, "con_refresco": con_refresco})
+        respuesta.headers["Cache-Control"] = "no-store"
+        return respuesta
+    respuesta = jsonify(
         {
             "csrf": request.cookies.get(f"csrf_{nombre_refresco}"),
             "con_refresco": con_refresco,
         }
     )
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
 
 
 @auth_bp.post("/registro")
