@@ -52,6 +52,12 @@ def listar_requisiciones():
     )
 
 
+@compras_bp.get("/requisiciones/<int:requisicion_id>")
+@roles_requeridos("OPERATIVO")
+def detalle_requisicion(requisicion_id):
+    return jsonify(compras_service.obtener_requisicion(requisicion_id))
+
+
 @compras_bp.post("/requisiciones")
 @roles_requeridos("OPERATIVO")
 def crear_requisicion():

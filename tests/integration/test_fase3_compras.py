@@ -371,3 +371,65 @@ def test_flujo_requisicion_cotizacion_orden_y_pdf(
     limpieza_fase3("DELETE FROM cotizacion WHERE id = :id", {"id": cotizacion["id"]})
     limpieza_fase3("DELETE FROM requisicion_linea WHERE requisicion_id = :id", {"id": requisicion["id"]})
     limpieza_fase3("DELETE FROM requisicion WHERE id = :id", {"id": requisicion["id"]})
+
+
+def test_detalle_requisicion_incluye_lineas_y_listado_no(
+    client, headers_admin, headers_operativo, datos_fase3, limpieza_fase3
+):
+    inventario_id = datos_fase3["inventario_material_id"]
+
+    creada = client.post(
+        "/api/v1/requisiciones",
+        json={
+            "origen": "MANUAL",
+            "lineas": [
+                {
+                    "inventario_material_id": inventario_id,
+                    "cantidad_base_faltante": "12.5000",
+                }
+            ],
+        },
+        headers=headers_operativo,
+    )
+    assert creada.status_code == 201, creada.get_json()
+    requisicion = creada.get_json()
+
+    listado = client.get("/api/v1/requisiciones", headers=headers_operativo)
+    assert listado.status_code == 200, listado.get_json()
+    fila = next(
+        item for item in listado.get_json()["items"] if item["id"] == requisicion["id"]
+    )
+    assert "lineas" not in fila
+
+    detalle = client.get(
+        f"/api/v1/requisiciones/{requisicion['id']}", headers=headers_operativo
+    )
+    assert detalle.status_code == 200, detalle.get_json()
+    cuerpo = detalle.get_json()
+    assert cuerpo["folio"] == requisicion["folio"]
+    assert len(cuerpo["lineas"]) == 1
+    linea = cuerpo["lineas"][0]
+    assert linea["inventario_material_id"] == inventario_id
+    assert linea["material"]
+    assert linea["color"]
+    assert linea["cantidad_base_faltante"] == "12.5000"
+    assert Decimal(linea["cantidad_compra_sugerida"]) > 0
+
+    detalle_admin = client.get(
+        f"/api/v1/requisiciones/{requisicion['id']}", headers=headers_admin
+    )
+    assert detalle_admin.status_code == 200, detalle_admin.get_json()
+
+    inexistente = client.get(
+        "/api/v1/requisiciones/2147483647", headers=headers_operativo
+    )
+    assert inexistente.status_code == 404
+    assert inexistente.get_json()["codigo"] == "REQUISICION_NO_ENCONTRADA"
+
+    limpieza_fase3(
+        "DELETE FROM requisicion_linea WHERE requisicion_id = :id",
+        {"id": requisicion["id"]},
+    )
+    limpieza_fase3(
+        "DELETE FROM requisicion WHERE id = :id", {"id": requisicion["id"]}
+    )

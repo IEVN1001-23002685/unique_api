@@ -296,9 +296,9 @@ debajo del umbral, el estatus derivado es `EN_REVISION`. La persistencia del est
 
 | Método | Ruta | Rol | Respuesta |
 |---|---|---|---|
-| `GET` | `/requisiciones` | A, O | Lista paginada |
+| `GET` | `/requisiciones` | A, O | Lista paginada sin `lineas` |
 | `POST` | `/requisiciones` | A, O | Requisición con folio `REQ-AAAA-NNNNNN` (`201`) |
-| `GET` | `/requisiciones/{id}` | A, O | Requisición (`200`) |
+| `GET` | `/requisiciones/{id}` | A, O | Requisición con `lineas` (`200`); `404` si no existe |
 | `PATCH` | `/requisiciones/{id}` | A, O | Requisición (`200`) |
 | `DELETE` | `/requisiciones/{id}` | A, O | `204`, cancelación |
 | `POST` | `/requisiciones/{id}/cotizaciones` | A | Cotización (`201`) |
